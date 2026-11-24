@@ -1,154 +1,64 @@
-products = [
-    {"name": "Ноутбук асус таф геймінг ф17 крутий", "price": 33000.00, "amount": 5},
-    {"name": "Чайник", "price": 2500.00, "amount": 10},
-    {"name": "Дєшовка леново плашнет", "price": 12999.00, "amount": 7},
-    {"name": "Холодос", "price": 50000.00, "amount": 4},
-    {"name": "Іпхон 18 про макс", "price": 68000.00, "amount": 3}
-]
-cart = []
+# товар: [назва, ціна, залишок, у кошику]
+P = [["Ноутбук", 33000, 5, 0], ["Чайник", 2500, 10, 0], ["Планшет", 12999, 7, 0],
+     ["Холодильник", 50000, 4, 0], ["Телефон", 68000, 3, 0]]
+cart = lambda: [p for p in P if p[3]]
 
-adm_login="Пікавару канон"
-adm_password="483748"
-price_format = lambda x: f"{x:.2f} грн"
 
-def show_catalog():
-    print("\nкаталог")
-    for a, product in enumerate(products, 1):
-        print(f"{a}. {product["name"]} - {price_format(product["price"])} - {product["amount"]} шт.")
+def show(items, k):  # k=2 показує залишок, k=3 кількість у кошику
+    for i, p in enumerate(items, 1):
+        print(i, p[0], p[1], "грн,", p[k], "шт.")
+    if not items:
+        print("порожньо")
+    elif k == 3:
+        print("разом:", sum(p[1] * p[3] for p in items), "грн")
 
-def show_cart():
-    print("\nкошик")
-    if not cart:
-        print("кошик пустий")
-        return
-    total = 0
-    for a, i in enumerate(cart, 1):
-        cost = i["price"] * i["amount"]
-        total += cost
-        print(f"{a}. {i["name"]} - {i["amount"]} шт. - {price_format(cost)}")
-    print(f"разом: {price_format(total)}")
 
-def add_to_cart():
-    show_catalog()
-    try:
-        number = int(input("номер товару: "))
-        quantity = int(input("кількість: "))
-        if number < 1 or number > len(products):
-            print("товар не знайдено")
-            return
-        product = products[number - 1]
-        if quantity <= 0 or quantity > product["amount"]:
+def pick(items, k):  # питає номер і кількість
+    show(items, k)
+    if items:
+        n, q = input("номер: "), input("кількість: ")
+        if n.isdigit() and q.isdigit() and 0 < int(n) <= len(items):
+            return items[int(n) - 1], int(q)
+        print("неправильний ввід")
+
+
+def add():
+    r = pick(P, 2)
+    if r:
+        p, q = r
+        if 0 < q <= p[2] - p[3]:
+            p[3] += q
+        else:
             print("неправильна кількість")
-            return
-        item = next((x for x in cart if x["name"] == product["name"]), None)
-        if item:
-            item["amount"] += quantity
-        else:
-            cart.append({
-                "name": product["name"],
-                "price": product["price"],
-                "amount": quantity
-            })
-        print("товар добавлено")
-    except ValueError:
-        print("введіть число")
 
-def remove_from_cart():
-    show_cart()
-    if not cart:
-        return
-    try:
-        number = int(input("номер товару: "))
-        quantity = int(input("кількість: "))
-        if 1 <= number <= len(cart):
-            item_index = number - 1
-            item=cart[item_index]
-            if quantity >= item["amount"]:
-                cart.pop(item_index)
-                print("товар повністю видалено")
-            else:
-                item["amount"] -= quantity
-                print(f"товар видалено. залишилось: {item["amount"]}")
-        else:
-            print("Неправильний номер")
-    except ValueError:
-        print("введіть число")
+
+def remove():
+    r = pick(cart(), 3)
+    if r:
+        r[0][3] = max(0, r[0][3] - r[1])
+
 
 def buy():
-    if not cart:
-        print("кошик порожній")
-        return
-    show_cart()
-    answer = input("купити? (так/ні): ").lower()
-    if answer == "так":
-        for item in cart:
-            for product in products:
-                if product["name"] == item["name"]:
-                    product["amount"] -= item["amount"]
-        cart.clear()
+    show(cart(), 3)
+    if cart() and input("купити? (так/ні): ") == "так":
+        for p in cart():
+            p[2] -= p[3]
+            p[3] = 0
         print("покупку здійснено")
-    else:
-        print("покупку скасовано")
+
 
 def admin():
-    login = input("логін: ")
-    password = input("пароль: ")
-    if login == adm_login and password == adm_password:
-        print("\nвхід здійснено")
-            admin_panel()
+    login, password = input("логін: "), input("пароль: ")
+    if login == "boss" and password == "729154":
+        for p in sorted(P, key=lambda p: p[2]):
+            print(p[0], "-", p[2], "шт.")
     else:
         print("неправильний логін або пароль")
 
-def admin_panel():
-    while True:
-        print("\nпанель адміна")
-        print("1. Переглянути залишки")
-        print("2. Вийти")
-        choice = input("Ваш вибір: ")
-        if choice == "1":
-            print("\nзалишки")
-            sorted_products = sorted(
-                products,
-                key=lambda product: product["amount"]
-            )
-            for product in sorted_products:
-                print(
-                    f"{product["name"]} — "
-                    f"{product["amount"]} шт."
-                )
-        elif choice == "2":
-            break
-        else:
-            print("Невірний вибір.")
 
-def main():
-    while True:
-        print("\nвітаємо у магазині")
-        print("1. переглянути каталог")
-        print("2. додати товар в кошик")
-        print("3. переглянути кошик")
-        print("4. видалити товар з кошика")
-        print("5. купити товари")
-        print("6. увійти як адміністратор")
-        print("0. вийти з магазину")
-        choice = input("ваш вибір: ")
-        if choice == "1":
-            show_catalog()
-        elif choice == "2":
-            add_to_cart()
-        elif choice == "3":
-            show_cart()
-        elif choice == "4":
-            remove_from_cart()
-        elif choice == "5":
-            buy()
-        elif choice == "6":
-            admin()
-        elif choice == "0":
-            print("заходьте ще!")
-            break
-        else:
-            print("невірний вибір")
-
-if __name__ == "__main__":
-    main()
+while True:
+    c = input("\n1 каталог\n2 додати в кошик\n3 кошик\n4 видалити з кошика\n5 купити\n6 адмін\n0 вийти\nваш вибір: ")
+    if c == "0":
+        break
+    {"1": lambda: show(P, 2), "2": add, "3": lambda: show(cart(), 3), "4": remove,
+     "5": buy, "6": admin}.get(c, lambda: print("невірний вибір"))()
